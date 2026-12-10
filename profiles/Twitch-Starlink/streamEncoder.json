@@ -1,0 +1,12 @@
+{
+  "preset": "p5",
+  "adaptive_quantization": true,
+  "rate_control": "CBR",
+  "multipass": "qres",
+  "bitrate": 3000,
+  "profile": "high",
+  "lookahead": false,
+  "keyint_sec": 2,
+  "tune": "hq",
+  "bf": 2
+}

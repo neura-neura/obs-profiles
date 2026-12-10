@@ -1,0 +1,13 @@
+*.bak
+*.log
+*.zip
+*.mkv
+*.mp4
+*.wav
+*.exe
+*.dll
+*.sys
+*.cat
+.env*
+private/
+backups/
