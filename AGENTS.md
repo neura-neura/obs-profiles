@@ -8,7 +8,7 @@ Restore the setup the user requested. Read [the README](README.md) and its match
 - Back up %APPDATA%\obs-studio privately with OBS closed. Do not publish the backup. It may contain account tokens, browser data and keys.
 - Use official vendor downloads and verify signatures and release hashes. Keep normal Windows security enforcement. Let the user handle platform prompts, administrator consent, authentication and any necessary restart.
 - When installing Hi-Fi Cable, snapshot the default Windows playback and recording endpoints for Console, Multimedia and Communications. Restore any changes and compare all six afterward. Preserve VB-CABLE and Virtual Audio Cable. Leave ASIO Bridge stopped.
-- Use the installer with Twitch, Radio or All. It refuses namespace collisions. Keep the newly generated radio key and Twitch credentials local.
+- Use the installer with Twitch, Radio, Video or All. It refuses namespace collisions. Keep TopazChat keys and Twitch credentials local.
 
 ## Verify Twitch
 
@@ -25,4 +25,11 @@ Restore the setup the user requested. Read [the README](README.md) and its match
 4. Stop the test stream. Check the Desktop shortcut opens the two apps and copies the player URL. It does not start a broadcast or change app audio routing.
 5. Report which checks passed and which require another PC, a player or account sign-in.
 
-For a public update, inspect the staged files and history for credentials, device IDs and private paths. Keep service keys blank in Git. See [the radio guide](docs/VRCHAT-RADIO.md) and [the Twitch guide](docs/TWITCH-STARLINK.md).
+## Verify VRChat Video
+
+1. Select **VRChat Video** in both OBS menus. Check 720p30 NVENC H.264, 1,400 kbps target with dynamic bitrate, and 192 kbps stereo AAC at 48 kHz.
+2. Bind the local Hi-Fi recording endpoint, confirm **Monitor Off**, and choose the source window. Verify that Desktop Audio and Mic/Aux are disabled and that window capture audio is off.
+3. Use a synthetic motion clip and a test tone unless the user has specified test content. Use the radio's TopazChat key locally if the user wants the same URL. Make sure the radio is idle before starting a video test.
+4. Check OBS **View → Stats** for network, rendering and encoder counters, then receive audio and video through RTSP over TCP. Stop the test and report its duration, dropped frames and reconnects. Follow [the video guide](docs/VRCHAT-VIDEO.md).
+
+For a public update, inspect the staged files and history for credentials, device IDs, window titles and private paths. Keep service keys blank in Git.

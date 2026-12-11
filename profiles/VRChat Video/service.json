@@ -1,0 +1,8 @@
+{
+  "type": "rtmp_custom",
+  "settings": {
+    "server": "rtmp://topaz.chat/live",
+    "key": "",
+    "use_auth": false
+  }
+}

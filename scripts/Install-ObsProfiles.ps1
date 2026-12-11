@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [ValidateSet('All', 'Twitch', 'Radio')]
+    [ValidateSet('All', 'Twitch', 'Radio', 'Video')]
     [string]$Setup = 'All',
     [string]$ObsRoot = (Join-Path $env:APPDATA 'obs-studio'),
     [string]$Desktop = [Environment]::GetFolderPath('Desktop'),
@@ -17,8 +17,9 @@ if ($Staging -and (([IO.Path]::GetFullPath($ObsRoot).TrimEnd('\') -eq (Join-Path
 
 $repo = Split-Path $PSScriptRoot -Parent
 $setups = @()
-if ($Setup -ne 'Radio') { $setups += @{ Profile = 'Twitch-Starlink'; Scene = 'Twitch - Starlink' } }
-if ($Setup -ne 'Twitch') { $setups += @{ Profile = 'VRChat Radio'; Scene = 'VRChat Radio' } }
+if ($Setup -in 'All', 'Twitch') { $setups += @{ Profile = 'Twitch-Starlink'; Scene = 'Twitch - Starlink' } }
+if ($Setup -in 'All', 'Radio') { $setups += @{ Profile = 'VRChat Radio'; Scene = 'VRChat Radio' } }
+if ($Setup -in 'All', 'Video') { $setups += @{ Profile = 'VRChat Video'; Scene = 'VRChat Video' } }
 $basic = Join-Path $ObsRoot 'basic'
 $assetDir = Join-Path $basic 'radio-assets'
 $radioDesk = Join-Path $Desktop 'VRChat Radio'
@@ -29,10 +30,13 @@ foreach ($item in $setups) {
     }
 }
 
-if ($Setup -ne 'Twitch') {
+if ($Setup -in 'All', 'Radio') {
     foreach ($destination in (Join-Path $assetDir 'Radio.png'), (Join-Path $assetDir 'Open-VRChat-Radio.ps1'), $radioDesk) {
         if (Test-Path -LiteralPath $destination) { throw "Already exists: $destination. Back it up and move it before importing." }
     }
+}
+
+if ($Setup -in 'All', 'Radio', 'Video') {
     $inputs = @(Get-PnpDevice -Class AudioEndpoint -PresentOnly | Where-Object {
         $_.Status -eq 'OK' -and $_.FriendlyName -eq 'Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)' -and
         $_.InstanceId -match '^SWD\\MMDEVAPI\\\{0\.0\.0\.'
@@ -42,7 +46,7 @@ if ($Setup -ne 'Twitch') {
         $_.InstanceId -match '^SWD\\MMDEVAPI\\\{0\.0\.1\.'
     })
     if ($inputs.Count -ne 1 -or $outputs.Count -ne 1) {
-        throw 'Install the official VB-Audio Hi-Fi Cable first. The radio requires exactly one live playback endpoint and one live recording endpoint.'
+        throw 'Install the official VB-Audio Hi-Fi Cable first. The VRChat setups require exactly one live playback endpoint and one live recording endpoint.'
     }
     foreach ($endpoint in $inputs[0],$outputs[0]) {
         $id = ($endpoint.InstanceId -split '\.')[-1]
@@ -53,6 +57,9 @@ if ($Setup -ne 'Twitch') {
             throw "Set $($endpoint.FriendlyName) to stereo at 48,000 Hz in the Windows Sound control panel first."
         }
     }
+}
+
+if ($Setup -in 'All', 'Radio') {
     $bytes = New-Object byte[] 12
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
@@ -68,13 +75,15 @@ foreach ($item in $setups) {
     $profileDir = Join-Path $basic "profiles\$($item.Profile)"
     Copy-Item -LiteralPath (Join-Path $repo "profiles\$($item.Profile)") -Destination $profileDir -Recurse
     $scene = Get-Content -LiteralPath (Join-Path $repo "scenes\$($item.Scene).json") -Raw | ConvertFrom-Json
+    if ($item.Profile -in 'VRChat Radio', 'VRChat Video') {
+        $scene.sources | Where-Object { $_.id -eq 'wasapi_input_capture' -and $_.name -eq 'Hi-Fi Cable' } |
+            ForEach-Object { $_.settings.device_id = $outputs[0].InstanceId.Substring('SWD\MMDEVAPI\'.Length) }
+    }
     if ($item.Profile -eq 'VRChat Radio') {
         New-Item -ItemType Directory -Force -Path $assetDir, $radioDesk | Out-Null
         $image = Join-Path $assetDir 'Radio.png'
         Copy-Item -LiteralPath (Join-Path $repo 'assets\Radio.png') -Destination $image
         $scene.sources | Where-Object { $_.id -eq 'image_source' -and $_.name -ceq 'RADIO' } | ForEach-Object { $_.settings.file = $image.Replace('\','/') }
-        $scene.sources | Where-Object { $_.id -eq 'wasapi_input_capture' -and $_.name -eq 'Hi-Fi Cable' } |
-            ForEach-Object { $_.settings.device_id = $outputs[0].InstanceId.Substring('SWD\MMDEVAPI\'.Length) }
         $service = Get-Content -LiteralPath (Join-Path $profileDir 'service.json') -Raw | ConvertFrom-Json
         $service.settings.key = $radioKey
         Save-Json (Join-Path $profileDir 'service.json') $service

@@ -1,0 +1,12 @@
+{
+  "rate_control": "CBR",
+  "bitrate": 1400,
+  "keyint_sec": 1,
+  "preset": "p5",
+  "tune": "hq",
+  "multipass": "fullres",
+  "profile": "high",
+  "bf": 2,
+  "lookahead": false,
+  "adaptive_quantization": true
+}
